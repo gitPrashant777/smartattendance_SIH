@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/user_model.dart';
-import '../services/api_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   final User user;

@@ -308,7 +308,7 @@ class _AttendanceSuccessScreenState extends State<AttendanceSuccessScreen>
                                 // ✅ Time Detail (Compact)
                                 _buildDetailItem(
                                   'Time',
-                                  '${DateFormat('MMM dd').format(widget.attendance.markedAt)} • ${DateFormat('hh:mm a').format(widget.attendance.markedAt)}',
+                                  '${DateFormat('MMM dd').format(widget.attendance.markedAt)} - ${DateFormat('hh:mm a').format(widget.attendance.markedAt)}',
                                   Icons.access_time_rounded,
                                   fullWidth: true,
                                 ),

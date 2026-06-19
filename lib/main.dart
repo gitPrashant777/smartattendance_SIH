@@ -1,12 +1,29 @@
-// lib/main.dart
 import 'package:flutter/material.dart';
-import 'services/api_service.dart';
+import 'package:provider/provider.dart';
+
+import 'app_scope.dart';
+import 'core/constants/app_colors.dart';
+import 'core/routes/app_routes.dart';
+import 'core/theme/app_theme.dart';
+import 'data/repositories/app_repository.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/dashboard_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'viewmodels/app_view_model.dart';
 
 void main() {
-  runApp(const SmartAttendanceApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        Provider<AppRepository>(create: (_) => AppRepository()),
+        ChangeNotifierProvider<AppViewModel>(
+          create: (context) => AppViewModel(
+            repository: context.read<AppRepository>(),
+          ),
+        ),
+      ],
+      child: const SmartAttendanceApp(),
+    ),
+  );
 }
 
 class SmartAttendanceApp extends StatelessWidget {
@@ -17,11 +34,8 @@ class SmartAttendanceApp extends StatelessWidget {
     return MaterialApp(
       title: 'Smart Attendance',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-        fontFamily: 'Roboto',
-        scaffoldBackgroundColor: const Color(0xFF0D1421),
-      ),
+      theme: AppTheme.dark(),
+      onGenerateRoute: AppRouter.onGenerateRoute,
       home: const SplashScreen(),
     );
   }
@@ -40,86 +54,57 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _checkAuthStatus();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkAuthStatus());
   }
 
   Future<void> _checkAuthStatus() async {
-    // Show loading messages
     _updateLoadingMessage('Checking authentication...');
-    await Future.delayed(const Duration(seconds: 1));
-
-    final isLoggedIn = await ApiService.isLoggedIn();
-
-    if (isLoggedIn) {
-      _updateLoadingMessage('Loading saved attendance...');
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      // ✅ Preload saved attendance values
-      await _preloadSavedData();
-
-      _updateLoadingMessage('Welcome back!');
-    } else {
-      _updateLoadingMessage('Redirecting to login...');
-    }
-
     await Future.delayed(const Duration(milliseconds: 500));
 
-    if (mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => isLoggedIn
-              ? const DashboardScreen()
-              : const LoginScreen(),
-        ),
-      );
-    }
-  }
+    if (!mounted) return;
+    final vm = AppScope.read(context);
+    final isLoggedIn = await vm.bootstrap();
 
-  // ✅ Preload saved data for faster dashboard loading
-  Future<void> _preloadSavedData() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final presentCount = prefs.getInt('attendance_present_count') ?? 0;
-      final totalCount = prefs.getInt('attendance_total_count') ?? 0;
+    if (!mounted) return;
 
-      print('✅ Preloaded attendance: Present=$presentCount, Total=$totalCount');
-    } catch (e) {
-      print('❌ Error preloading data: $e');
+    if (isLoggedIn) {
+      _updateLoadingMessage('Loading dashboard...');
+      await Future.delayed(const Duration(milliseconds: 300));
+    } else {
+      _updateLoadingMessage('Redirecting to login...');
+      await Future.delayed(const Duration(milliseconds: 300));
     }
+
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (context) => isLoggedIn
+            ? const DashboardScreen()
+            : const LoginScreen(),
+      ),
+    );
   }
 
   void _updateLoadingMessage(String message) {
-    if (mounted) {
-      setState(() {
-        _loadingMessage = message;
-      });
-    }
+    if (!mounted) return;
+    setState(() => _loadingMessage = message);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D1421),
+      backgroundColor: AppColors.background,
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF0D1421), Color(0xFF1A2332)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: AppColors.appGradient),
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // App Logo
               Container(
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF00F5FF), Color(0xFF0080FF)],
-                  ),
+                  gradient: AppColors.accentGradient,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Icon(
@@ -128,9 +113,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   size: 40,
                 ),
               ),
-
               const SizedBox(height: 24),
-
               const Text(
                 'Smart Attendance',
                 style: TextStyle(
@@ -139,9 +122,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   color: Colors.white,
                 ),
               ),
-
               const SizedBox(height: 8),
-
               const Text(
                 'Face Recognition & QR Code System',
                 style: TextStyle(
@@ -149,17 +130,12 @@ class _SplashScreenState extends State<SplashScreen> {
                   color: Colors.white70,
                 ),
               ),
-
               const SizedBox(height: 48),
-
               const CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF00F5FF)),
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.accent),
                 strokeWidth: 3,
               ),
-
               const SizedBox(height: 16),
-
-              // ✅ Show loading progress
               Text(
                 _loadingMessage,
                 style: const TextStyle(

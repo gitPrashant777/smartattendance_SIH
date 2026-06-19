@@ -1,6 +1,6 @@
-// lib/screens/auth/login_screen.dart
 import 'package:flutter/material.dart';
-import '../../services/api_service.dart';
+
+import '../../app_scope.dart';
 import '../dashboard_screen.dart';
 import 'Register_screen.dart';
 
@@ -29,22 +29,22 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
-
-    final result = await ApiService.login(
+    final vm = AppScope.read(context);
+    final success = await vm.login(
       email: _emailController.text.trim(),
       password: _passwordController.text,
     );
-
+    if (!mounted) return;
     setState(() => _isLoading = false);
 
-    if (result['success']) {
+    if (success) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (context) => const DashboardScreen()),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result['message']),
+          content: Text(vm.lastError ?? 'Login failed'),
           backgroundColor: Colors.red,
         ),
       );
@@ -72,8 +72,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const SizedBox(height: 60),
-
-                  // Logo/Title
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -91,9 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: Color(0xFF00F5FF),
                     ),
                   ),
-
                   const SizedBox(height: 32),
-
                   const Text(
                     'Smart Attendance',
                     style: TextStyle(
@@ -102,9 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: Colors.white,
                     ),
                   ),
-
                   const SizedBox(height: 8),
-
                   const Text(
                     'Sign in to mark your attendance',
                     style: TextStyle(
@@ -112,10 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: Colors.white70,
                     ),
                   ),
-
                   const SizedBox(height: 48),
-
-                  // Email Field
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
@@ -140,19 +131,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     validator: (value) {
-                      if (value?.isEmpty ?? true) {
+                      if (value == null || value.isEmpty) {
                         return 'Please enter your email';
                       }
-                      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value!)) {
+                      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
                         return 'Please enter a valid email address';
                       }
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 20),
-
-                  // Password Field
                   TextFormField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
@@ -167,9 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: Colors.white70,
                         ),
                         onPressed: () {
-                          setState(() {
-                            _obscurePassword = !_obscurePassword;
-                          });
+                          setState(() => _obscurePassword = !_obscurePassword);
                         },
                       ),
                       filled: true,
@@ -188,16 +174,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     validator: (value) {
-                      if (value?.isEmpty ?? true) {
+                      if (value == null || value.isEmpty) {
                         return 'Please enter your password';
                       }
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 32),
-
-                  // Login Button
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
@@ -213,26 +196,23 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       child: _isLoading
                           ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                        ),
-                      )
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            )
                           : const Text(
-                        'Sign In',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                              'Sign In',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
                   ),
-
                   const SizedBox(height: 24),
-
-                  // Register Link
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -259,7 +239,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 60),
                 ],
               ),

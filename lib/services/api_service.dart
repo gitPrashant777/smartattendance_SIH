@@ -1,6 +1,5 @@
 // lib/services/api_service.dart
 import 'dart:convert';
-import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_model.dart';
@@ -545,19 +544,19 @@ class ApiService {
   static Future<void> logout() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_tokenKey);
-      await prefs.remove(_userKey);
+      final headers = await getHeaders();
 
       try {
-        final headers = await getHeaders();
         await http.post(
           Uri.parse('$baseUrl/api/auth/logout'),
           headers: headers,
         );
       } catch (e) {
         print('Logout API call failed: $e');
-        // Ignore logout API errors
       }
+
+      await prefs.remove(_tokenKey);
+      await prefs.remove(_userKey);
 
       print('✅ User logged out successfully');
     } catch (e) {

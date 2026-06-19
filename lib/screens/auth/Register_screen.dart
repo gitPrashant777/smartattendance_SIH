@@ -1,6 +1,6 @@
-// lib/screens/auth/register_screen.dart
 import 'package:flutter/material.dart';
-import '../../services/api_service.dart';
+
+import '../../app_scope.dart';
 import '../dashboard_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -17,7 +17,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _employeeIdController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  final _branchController = TextEditingController(); // ✅ User types branch
+  final _branchController = TextEditingController();
   final _sectionController = TextEditingController();
 
   String _selectedRole = 'student';
@@ -41,38 +41,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
+    final vm = AppScope.read(context);
 
-    // ✅ Convert Branch and Section to UPPERCASE
     final branchValue = _branchController.text.trim().toUpperCase();
     final sectionValue = _sectionController.text.trim().toUpperCase();
 
-    final result = await ApiService.register(
+    final success = await vm.register(
       name: _nameController.text.trim(),
       email: _emailController.text.trim(),
       password: _passwordController.text,
       employeeId: _employeeIdController.text.trim(),
       role: _selectedRole,
-      department: branchValue, // ✅ Department = Branch (UPPERCASE)
-      userClass: _selectedRole == 'student' ? branchValue : null, // ✅ Class = Branch (UPPERCASE)
-      section: _selectedRole == 'student' ? sectionValue : null, // ✅ Section (UPPERCASE)
+      department: branchValue,
+      userClass: _selectedRole == 'student' ? branchValue : null,
+      section: _selectedRole == 'student' ? sectionValue : null,
     );
 
+    if (!mounted) return;
     setState(() => _isLoading = false);
 
-    if (result['success']) {
+    if (success) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (context) => const DashboardScreen()),
       );
     } else {
-      String errorMessage = result['message'];
-      if (result['data'] != null && result['data']['errors'] is List) {
-        final errors = result['data']['errors'] as List;
-        errorMessage = errors.map((e) => e['message']).join('\n');
-      }
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(errorMessage),
+          content: Text(vm.lastError ?? 'Registration failed'),
           backgroundColor: Colors.red,
           duration: const Duration(seconds: 5),
         ),
@@ -150,7 +145,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
               key: _formKey,
               child: Column(
                 children: [
-                  // ✅ Role Selection
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
@@ -235,95 +229,68 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 24),
-
-                  // ✅ Full Name Field
                   _buildTextField(
                     controller: _nameController,
                     label: 'Full Name',
                     icon: Icons.person_outline,
                     validator: (value) {
-                      if (value?.isEmpty ?? true) return 'Name is required';
-                      if (value!.length < 2) return 'Name must be at least 2 characters';
-                      if (value.length > 50) return 'Name cannot exceed 50 characters';
-                      if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(value)) {
-                        return 'Name can only contain letters and spaces';
-                      }
+                      if (value == null || value.isEmpty) return 'Name is required';
+                      if (value.length < 2) return 'Name must be at least 2 characters';
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 20),
-
-                  // ✅ Email Field
                   _buildTextField(
                     controller: _emailController,
                     label: 'Email Address',
                     icon: Icons.email_outlined,
                     keyboardType: TextInputType.emailAddress,
                     validator: (value) {
-                      if (value?.isEmpty ?? true) return 'Email is required';
-                      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value!)) {
+                      if (value == null || value.isEmpty) return 'Email is required';
+                      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
                         return 'Please provide a valid email address';
                       }
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 20),
-
-                  // ✅ Student/Employee ID Field
                   _buildTextField(
                     controller: _employeeIdController,
                     label: _selectedRole == 'student' ? 'Roll Number' : 'Employee ID',
                     icon: Icons.badge_outlined,
                     validator: (value) {
-                      if (value?.isEmpty ?? true) return 'ID is required';
-                      if (value!.length < 3) return 'ID must be at least 3 characters';
-                      if (value.length > 20) return 'ID cannot exceed 20 characters';
+                      if (value == null || value.isEmpty) return 'ID is required';
+                      if (value.length < 3) return 'ID must be at least 3 characters';
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 20),
-
-                  // ✅ Branch Field (User Types - No Dropdown)
                   _buildTextField(
                     controller: _branchController,
                     label: 'Branch',
                     icon: Icons.school,
                     validator: (value) {
-                      if (value?.isEmpty ?? true) return 'Branch is required';
-                      if (value!.length < 2) return 'Branch must be at least 2 characters';
-                      if (value.length > 100) return 'Branch name too long';
+                      if (value == null || value.isEmpty) return 'Branch is required';
+                      if (value.length < 2) return 'Branch must be at least 2 characters';
                       return null;
                     },
                   ),
-
                   if (_selectedRole == 'student') ...[
                     const SizedBox(height: 20),
-
-                    // ✅ Section Field (Only for Students)
                     _buildTextField(
                       controller: _sectionController,
                       label: 'Section',
                       icon: Icons.group_outlined,
                       validator: (value) {
-                        if (_selectedRole == 'student' && (value?.isEmpty ?? true)) {
+                        if (_selectedRole == 'student' && (value == null || value.isEmpty)) {
                           return 'Section is required for students';
-                        }
-                        if (value != null && value.isNotEmpty) {
-                          if (value.length > 10) return 'Section name too long';
                         }
                         return null;
                       },
                     ),
                   ],
-
                   const SizedBox(height: 20),
-
-                  // ✅ Password Field
                   _buildTextField(
                     controller: _passwordController,
                     label: 'Password',
@@ -337,15 +304,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                     ),
                     validator: (value) {
-                      if (value?.isEmpty ?? true) return 'Password is required';
-                      if (value!.length < 6) return 'Password must be at least 6 characters';
+                      if (value == null || value.isEmpty) return 'Password is required';
+                      if (value.length < 6) return 'Password must be at least 6 characters';
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 20),
-
-                  // ✅ Confirm Password Field
                   _buildTextField(
                     controller: _confirmPasswordController,
                     label: 'Confirm Password',
@@ -359,15 +323,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
                     ),
                     validator: (value) {
-                      if (value?.isEmpty ?? true) return 'Please confirm your password';
+                      if (value == null || value.isEmpty) return 'Please confirm your password';
                       if (value != _passwordController.text) return 'Passwords do not match';
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 32),
-
-                  // ✅ Register Button
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
@@ -383,46 +344,43 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       child: _isLoading
                           ? const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                              strokeWidth: 2,
-                            ),
-                          ),
-                          SizedBox(width: 12),
-                          Text(
-                            'Creating Account...',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      )
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                                SizedBox(width: 12),
+                                Text(
+                                  'Creating Account...',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            )
                           : const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.person_add, size: 20),
-                          SizedBox(width: 8),
-                          Text(
-                            'Create Account',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.person_add, size: 20),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Create Account',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
-                      ),
                     ),
                   ),
-
                   const SizedBox(height: 24),
-
-                  // ✅ Login Link
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
                     child: RichText(

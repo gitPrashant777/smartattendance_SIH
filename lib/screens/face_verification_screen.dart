@@ -15,7 +15,6 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen>
   final LocalAuthentication _localAuth = LocalAuthentication();
   bool _isAuthenticating = false;
   bool _canCheckBiometrics = false;
-  List<BiometricType> _availableBiometrics = [];
 
   late AnimationController _animationController;
   late Animation<double> _scaleAnimation;
@@ -47,12 +46,9 @@ class _FaceVerificationScreenState extends State<FaceVerificationScreen>
   Future<void> _checkBiometrics() async {
     try {
       final bool canCheckBiometrics = await _localAuth.canCheckBiometrics;
-      final List<BiometricType> availableBiometrics =
-      await _localAuth.getAvailableBiometrics();
 
       setState(() {
         _canCheckBiometrics = canCheckBiometrics;
-        _availableBiometrics = availableBiometrics;
       });
     } catch (e) {
       setState(() {
