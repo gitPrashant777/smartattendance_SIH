@@ -5,10 +5,12 @@ import 'app_scope.dart';
 import 'core/constants/app_colors.dart';
 import 'core/routes/app_routes.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/session_security_shell.dart';
 import 'data/repositories/app_repository.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'viewmodels/app_view_model.dart';
+import 'viewmodels/session_guard_view_model.dart';
 
 void main() {
   runApp(
@@ -19,6 +21,14 @@ void main() {
           create: (context) => AppViewModel(
             repository: context.read<AppRepository>(),
           ),
+        ),
+        ChangeNotifierProxyProvider<AppViewModel, SessionGuardViewModel>(
+          create: (_) => SessionGuardViewModel(),
+          update: (_, appVm, sessionGuard) {
+            final guard = sessionGuard ?? SessionGuardViewModel();
+            guard.syncAuthState(authenticated: appVm.currentUser != null);
+            return guard;
+          },
         ),
       ],
       child: const SmartAttendanceApp(),
@@ -36,6 +46,11 @@ class SmartAttendanceApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark(),
       onGenerateRoute: AppRouter.onGenerateRoute,
+      builder: (context, child) {
+        return SessionSecurityShell(
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       home: const SplashScreen(),
     );
   }
